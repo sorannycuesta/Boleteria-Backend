@@ -9,12 +9,13 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -31,16 +32,17 @@ public class BoletaController {
     }
 
     @PostMapping
-    @Operation(summary = "Compra una boleta para un evento")
-    public ResponseEntity<BoletaResponse> comprar(@Valid @RequestBody CompraRequest request) {
-        Boleta boleta = boletaService.comprar(request);
+    @Operation(summary = "Compra una boleta para un evento, a nombre de quien inició sesión")
+    public ResponseEntity<BoletaResponse> comprar(@Valid @RequestBody CompraRequest request,
+                                                  @AuthenticationPrincipal Jwt token) {
+        Boleta boleta = boletaService.comprar(request, token.getSubject());
         return ResponseEntity.status(HttpStatus.CREATED).body(BoletaResponse.desde(boleta));
     }
 
-    @GetMapping
-    @Operation(summary = "Lista las boletas compradas con un correo")
-    public ResponseEntity<List<BoletaResponse>> boletasDe(@RequestParam String correo) {
-        List<BoletaResponse> boletas = boletaService.boletasDe(correo).stream()
+    @GetMapping("/mias")
+    @Operation(summary = "Lista las boletas de quien inició sesión")
+    public ResponseEntity<List<BoletaResponse>> mias(@AuthenticationPrincipal Jwt token) {
+        List<BoletaResponse> boletas = boletaService.boletasDe(token.getSubject()).stream()
                 .map(BoletaResponse::desde)
                 .toList();
         return ResponseEntity.ok(boletas);

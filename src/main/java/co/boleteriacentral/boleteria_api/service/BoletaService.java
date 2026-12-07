@@ -25,7 +25,7 @@ public class BoletaService {
         this.eventoRepository = eventoRepository;
     }
 
-    public Boleta comprar(CompraRequest request) {
+    public Boleta comprar(CompraRequest request, String correoComprador) {
         Evento evento = eventoRepository.findById(request.eventoId())
                 .orElseThrow(() -> new ReglaDeNegocioException("No existe el evento con id " + request.eventoId()));
         if (evento.getFecha().isBefore(LocalDateTime.now())) {
@@ -37,7 +37,7 @@ public class BoletaService {
         Boleta boleta = new Boleta();
         boleta.setCodigo(UUID.randomUUID().toString());
         boleta.setEvento(evento);
-        boleta.setCorreoComprador(request.correoComprador());
+        boleta.setCorreoComprador(correoComprador);
         boleta.setFechaCompra(LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS));
         return boletaRepository.save(boleta);
     }
